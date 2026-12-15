@@ -1,0 +1,78 @@
+import time
+import pandas as pd
+from geopy.geocoders import Nominatim
+
+input_file = "data_faskes.xlsx"
+output_file = "faskes_jakarta.xlsx"
+
+# skiprows=1 karena baris 1 adalah judul utama, baris 2 adalah header kolom
+df = pd.read_excel(input_file, skiprows=1)
+
+# Rapikan nama kolom dan buang baris kosong
+df.columns = [str(col).strip() for col in df.columns]
+df = df.dropna(subset=["NAMA RS"]).copy()
+
+# Bersihkan awalan angka di WILAYAH jika masih ada (misal "5. Jakarta Timur" -> "Jakarta Timur")
+df["WILAYAH_BERSIH"] = (
+    df["WILAYAH"]
+    .astype(str)
+    .str.replace(r"^\s*\d+\.\s*", "", regex=True)
+    .str.strip()
+)
+
+geolocator = Nominatim(user_agent="responsi_faskes_jakarta", timeout=10)
+
+longitudes = []
+latitudes = []
+
+for _, row in df.iterrows():
+    nama_rs = str(row.get("NAMA RS", "")).strip()
+    alamat = str(row.get("ALAMAT", "")).strip()
+    wilayah = str(row.get("WILAYAH_BERSIH", "")).strip()
+
+    # Percobaan 1: Nama RS + Alamat + Wilayah + DKI Jakarta
+    kandidat_query = [
+        f"{nama_rs}, {alamat}, {wilayah}, DKI Jakarta, Indonesia",
+        f"{nama_rs}, {wilayah}, DKI Jakarta, Indonesia",
+        f"{nama_rs}, DKI Jakarta, Indonesia",
+    ]
+
+    lokasi = None
+    for q in kandidat_query:
+        if not q.replace(",", "").strip():
+            continue
+        try:
+            lokasi = geolocator.geocode(q)
+        except Exception:
+            lokasi = None
+        if lokasi is not None:
+            break
+        time.sleep(1.0)
+
+    if lokasi is not None:
+        longitudes.append(lokasi.longitude)
+        latitudes.append(lokasi.latitude)
+        print(f"[OK] {nama_rs} -> Lon: {lokasi.longitude}, Lat: {lokasi.latitude}")
+    else:
+        longitudes.append("")
+        latitudes.append("")
+        print(f"[CEK MANUAL] {nama_rs}")
+
+    # Jeda agar aman dari rate limit layanan geocoding gratis
+    time.sleep(1.1)
+
+# Susun kolom agar sesuai struktur tabel `faskes_jakarta` (ID auto-increment)
+hasil = pd.DataFrame({
+    "Wilayah": df["WILAYAH_BERSIH"],
+    "Faskes": df["NAMA RS"].astype(str).str.strip(),
+    "Alamat": df["ALAMAT"].astype(str).str.strip(),
+    "Longitude": longitudes,
+    "Latitude": latitudes,
+})
+
+hasil.to_excel(output_file, index=False)
+hasil.to_csv("faskes_jakarta_siap_import.csv", index=False, encoding="utf-8-sig")
+
+print("\nSelesai! File disimpan ke:")
+print(f"- {output_file}")
+print("- faskes_jakarta.csv")
