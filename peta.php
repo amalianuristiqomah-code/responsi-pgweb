@@ -74,7 +74,7 @@ while ($row = $result->fetch_assoc()) {
         </form>
       </div>
       <div class="col-md-8 text-md-end text-muted small">
-        Tabel: `responsi.faskes_jakarta` • GeoServer WMS • Leaflet MarkerCluster
+        Tabel: <code>responsi.faskes_jakarta</code> • Leaflet MarkerCluster
       </div>
     </div>
 
@@ -89,14 +89,6 @@ while ($row = $result->fetch_assoc()) {
 
     const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors'
-    }).addTo(map);
-
-    // Sesuaikan URL workspace & layer WMS di GeoServer lokal kamu
-    const wmsAdmin = L.tileLayer.wms('http://localhost:8080/geoserver/responsi/wms', {
-      layers: 'responsi:batas_admin_jakarta',
-      format: 'image/png',
-      transparent: true,
-      attribution: 'GeoServer WMS'
     }).addTo(map);
 
     const clusterGroup = L.markerClusterGroup();
@@ -120,7 +112,7 @@ while ($row = $result->fetch_assoc()) {
 
     L.control.layers(
       { "OpenStreetMap": osm },
-      { "Batas Administrasi (WMS)": wmsAdmin, "Sebaran Faskes": clusterGroup }
+      { "Sebaran Faskes": clusterGroup }
     ).addTo(map);
 
     if (bounds.length > 0) {
