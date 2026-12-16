@@ -20,6 +20,3 @@ WebGIS Kesehatan ini merupakan sistem informasi geografis berbasis web untuk mem
 
 ### 3. Tabel Database
 ![Tabel Database](tabel_database.png)
-
-### 4. Poster
-![Poster](poster.png)
